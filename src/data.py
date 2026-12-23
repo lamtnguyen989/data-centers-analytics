@@ -10,7 +10,10 @@ CLEAN_DIR = ROOT/"data"/"cleaned"
 # PJM data formattings
 PJM_TIME_FORMAT = "%m/%d/%Y %I:%M:%S %p" # i.e. 1/1/2026 12:00:00 AM
 
-def read_raw_csv(raw_data_dir: Path=RAW_DIR, csv_regex_stub: str="hrl_load_metered_*.csv"):
+def read_raw_pjm_csv(
+    raw_data_dir: Path=RAW_DIR, 
+    csv_regex_stub: str="hrl_load_metered_*.csv"
+) -> pd.DataFrame:
     """
     Load raw CSVs data for processing
     """
@@ -40,3 +43,24 @@ def read_raw_csv(raw_data_dir: Path=RAW_DIR, csv_regex_stub: str="hrl_load_meter
 
     return df
     
+def clean_pjm_frame(df: pd.DataFrame) -> pd.DataFrame:
+    """
+    Cleaning the frame for processing purposes
+    """
+    # Use UTC only to avoid duplicates and gaps
+    df["datetime_utc"] = pd.to_datetime(df["datetime_beginning_utc"], format=PJM_TIME_FORMAT, utc=True)
+
+    # Modifying `is_verified` column to just booleans
+    df["is_verified"] = df["is_verified"].str.strip().str.lower().eq("true")
+
+    # If files overlap, keep the row from the later entry
+    len_before = len(df)
+    df = df.drop_duplicates(["datetime_utc", "load_area"], keep="last")
+    if len(df) < len_before:
+        print(f"Dropped {len_before - len(df)} duplicate rows")
+    
+    # Keeping only usable columns
+    df = df[["datetime_utc", "zone", "load_area", "mw", "is_verified", "source_file"]]
+
+    # Sort the df by area and return
+    return df.sort_values(["load_area", "datetime_utc"]).reset_index(drop=True)
