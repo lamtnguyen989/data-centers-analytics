@@ -3,3 +3,6 @@ pandas
 gridstatus
 requests
 pytz
+plotly
+pyarrow
+ipykernel
