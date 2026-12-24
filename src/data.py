@@ -144,6 +144,6 @@ if __name__ == "__main__":
 
     # Dump the processed frames as Parquet
     areas.to_parquet(CLEAN_DIR/"load_area_hourly.parquet", index=False)
-    areas.to_parquet(CLEAN_DIR/"load_zones_hourly.parquet", index=False)
+    zones.to_parquet(CLEAN_DIR/"load_zones_hourly.parquet", index=False)
 
     print(f"Wrote {len(areas):,} load-area rows and {len(zones):,} zone rows to {CLEAN_DIR}")
