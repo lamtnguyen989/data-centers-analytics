@@ -16,7 +16,7 @@ BACKGROUND = "white"
 TEXT_COLOR = "black"
 
 # Zone color palletes
-ZONE_PALETTE = plotly.colors.Safe   # Setting color palette for the zones
+ZONE_PALETTE = plotly.colors.qualitative.Safe   # Setting color palette for the zones
 ZONE_COLORS = {
     "DOM"   : ZONE_PALETTE[0],
     "AEP"   : ZONE_PALETTE[1],
