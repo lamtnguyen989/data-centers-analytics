@@ -20,6 +20,7 @@ BASE_URL = "https://www.eia.gov/electricity/gridmonitor/sixMonthFiles"
 FILE_TEMPLATE = "EIA930_SUBREGION_{year}_{half}.csv"
 HALVES = ("Jan_Jun", "Jul_Dec")
 STARTING_POINT = (2019, HALVES[0])
+CURRENT_YEAR = 2026
 EXPECTED_HEADER = b'"Balancing Authority"'
 
 
@@ -51,7 +52,7 @@ def download_year_data(
         raise ValueError(f"{name} header does not match EIA-930 expected header")
     dest.parent.mkdir(parents=True, exist_ok=True)
     dest.write_bytes(r.content)
-    print(f"Saved file {out_dir/name}, {len(r.content) / 1e6:.1f} MB", file=sys.stderr)
+    print(f"Save data to {out_dir/name}, {len(r.content) / 1e6:.1f} MB", file=sys.stderr)
 
     return dest
 
@@ -93,5 +94,5 @@ def download_data(
             download_year_data(year, half, out_dir, overwrite=refresh)
 
 if __name__ == "__main__":
-    year_range = range(2019, 2026+1)
+    year_range = range(STARTING_POINT[0], CURRENT_YEAR+1)
     download_data(year_range, overwrite=True)
