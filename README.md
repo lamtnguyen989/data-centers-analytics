@@ -2,6 +2,6 @@
 Investigating data center resources demand data
 
 ## Sources and credits
-- [PJM hourly metered data](https://dataminer2.pjm.com/feed/hrl_load_metered)
+- [EIA-930 dataset](https://www.eia.gov/electricity/gridmonitor/dashboard/electric_overview/)
 
 - [Open-Meteo](https://open-meteo.com/)
