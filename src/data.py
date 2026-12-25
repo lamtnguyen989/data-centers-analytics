@@ -9,7 +9,11 @@ CLEAN_DIR = ROOT/"data"/"cleaned"
 
 # EIA data formattings
 EIA_TIME_FORMAT = "%m/%d/%Y %I:%M:%S %p" # i.e. 1/13/2026 12:00:00 AM
-EASTERN_TZ = "America/New_York"
+AUTHORITY_TZ = {
+    "PJM"  : "America/New_York",
+    "ERCO" : "America/Chicago",
+    "CISO" : "America/Los_Angeles",
+}
 EIA_COLUMNS = {
     "Balancing Authority"       : "authority",
     "Sub-Region"                : "zone",
@@ -98,7 +102,7 @@ def build_zone_hourly(df: pd.DataFrame, preliminary_days: int=90):
     z["mw_nonpositive"] = z["mw_nonpositive"].fillna(False).astype(bool)
 
     # Convert to local time
-    z["datetime_local"] = z["datetime_utc"].dt.tz_convert(EASTERN_TZ)
+    z["datetime_local"] = z["datetime_utc"].dt.tz_convert(AUTHORITY_TZ[z["authority"][0]])
 
     # Preliminary cutoffs
     if preliminary_days is not None:
