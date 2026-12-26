@@ -51,7 +51,7 @@ def n_sequential_colors(n: int):
     """
     n colors from the sequential scale, light to dark
     """
-    return plotly.colors.sample_colorscale(SEQUENTIAL, [0.3 + 0.7 * i / max(n - 1, 1) for i in range(n)])
+    return plotly.colors.sample_colorscale(SEQUENTIAL_COLOR, [0.3 + 0.7 * i / max(n - 1, 1) for i in range(n)])
 
 # ----------------------------------------
 # Data loading business
@@ -194,7 +194,7 @@ def plot_data_gaps(df: pd.DataFrame, zone_selections: list[str] | None=None) -> 
     grid = grid.loc[sorted(grid.index, reverse=True)]
 
     fig = go.Figure(
-            go.Heatmap(
+        go.Heatmap(
             z=grid.values, 
             x=grid.columns, 
             y=grid.index,
@@ -222,7 +222,42 @@ def plot_load_floor(
     """
     zones = _select_zones(df, zones_selections)
 
-def plot_hourly_profile():
+def plot_hourly_profile(
+    df: pd.DataFrame, 
+    zone_selections: list[str] | None = None,
+    n_cols: int = 4,
+) -> go.Figure:
     """
+    Plotting average load by (local) hour of day
     """
-    pass
+    # Computing zones profile
+    zones = _select_zones(df, zone_selections)
+    profile = df[df["zone"].isin(zones)].groupby(["zone", "year", "hour"])["mw"]  \
+                            .mean()
+    years_range = sorted(df["year"].unique())
+
+    # Plotting
+    colors = dict(zip(years_range, n_sequential_colors(len(years_range))))
+    fig = _grid(zones, n_cols, shared_yaxes=False,
+                x_title="Hour",
+                y_title="Average load (MW)")
+    for i, zone in enumerate(zones):
+        for year in years_range:
+            y = profile.loc[(zone, year)]
+            fig.add_trace(
+                go.Scatter(
+                    x=y.index, 
+                    y=y.values, 
+                    mode="lines", 
+                    name=str(year),
+                    legendgroup=str(year), 
+                    showlegend=(i == 0),
+                    line=dict(color=colors[year], width=1.5),
+                    hovertemplate=f"{zone} {year}, %{{x}}:00 — %{{y:,.0f}} MW<extra></extra>"
+                ), **_cell(i, n_cols)
+            )
+    fig.update_xaxes(dtick=6, range=[0, 23])
+    fig.update_layout(
+        title="Average load by hour of day (Eastern)",
+    )
+    return fig
