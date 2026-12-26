@@ -6,3 +6,5 @@ pytz
 plotly
 pyarrow
 ipykernel
+kaleido
+nbformat
