@@ -5,3 +5,5 @@ Investigating data center resources demand data
 - [EIA-930 dataset](https://www.eia.gov/electricity/gridmonitor/dashboard/electric_overview/)
 
 - [Open-Meteo](https://open-meteo.com/)
+
+- [Ask thhe grid](https://askthegrid.com/)
