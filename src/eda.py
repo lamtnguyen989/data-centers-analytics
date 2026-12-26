@@ -22,8 +22,6 @@ LINE_COLOR = plotly.colors.sequential.Blues[6]
 
 SEQUENTIAL_COLOR="Blues"    # For colorings of order on a sequential scale
 
-# Zone color palletes
-ZONE_PALETTE = plotly.colors.qualitative.Safe   # Setting color palette for the zones
 
 def eda_template() -> go.layout.Template:
     """
@@ -53,7 +51,7 @@ def n_sequential_colors(n: int):
     """
     n colors from the sequential scale, light to dark
     """
-    return plotly.colors.sample_colorscale(SEQUENTIAL, [0.3 + 0.7 * i / max(n - 1, 1) for i in range(n)])
+    return plotly.colors.sample_colorscale(SEQUENTIAL_COLOR, [0.3 + 0.7 * i / max(n - 1, 1) for i in range(n)])
 
 # ----------------------------------------
 # Data loading business
@@ -119,7 +117,7 @@ def _grid(
         rows = n_rows,
         cols = n_cols,
         subplot_titles = zones,
-        shared_xaxes = True,
+        shared_xaxes = shared_xaxes,
         shared_yaxes = shared_yaxes,
         x_title=x_title,
         y_title=y_title,
@@ -186,8 +184,125 @@ def plot_daily_load_with_rolling_average(
     fig.update_layout(title=f"Daily average load on rolling {rolling_window}-days window")
     return fig
 
-def plot_load_floor():
+def plot_data_gaps(df: pd.DataFrame, zone_selections: list[str] | None=None) -> go.Figure:
     """
-    Plotting load floor
+    Missing or spiked hours per zone and month
     """
-    pass
+    zones = _select_zones(df, zone_selections)
+    sub = df[df["zone"].isin(zones)].assign(bad=lambda d: d["mw"].isna())
+    grid = sub.pivot_table(index="zone", columns="month_start", values="bad", aggfunc="sum")
+    grid = grid.loc[sorted(grid.index, reverse=True)]
+
+    fig = go.Figure(
+        go.Heatmap(
+            z=grid.values, 
+            x=grid.columns, 
+            y=grid.index,
+            colorscale=SEQUENTIAL_COLOR, 
+            colorbar=dict(title="Hours", thickness=12, outlinewidth=0),
+            xgap=1, 
+            ygap=1,
+            hovertemplate="%{y} · %{x|%b %Y}<br>%{z} hours missing or spiked<extra></extra>",
+        )
+    )
+    fig.update_layout(
+        title="Missing or spiked hours by zone and month",
+        hovermode="closest", height=600, yaxis=dict(showgrid=False), xaxis=dict(showgrid=False),
+    )
+
+    return fig
+
+def plot_load_floor(
+    df: pd.DataFrame,
+    zones_selections: list[str]|None = None,
+    quantile: float=0.05,
+    n_cols: int = 4,
+) -> go.Figure:
+    """
+    Plotting load floor based on the q-th quantile of hour load
+    """
+    # Computing 
+    zones = _select_zones(df, zones_selections)
+    monthly_floor = df[df["zone"].isin(zones)].groupby(["zone", "month_start"])["mw"]    \
+                        .quantile(quantile).unstack("zone")
+    smooth = monthly_floor.rolling(12, center=True, min_periods=6).mean()
+
+    # Plotting
+    fig = _grid(zones, n_cols, shared_yaxes=False,
+                x_title="Date",
+                y_title = f"Load floor, {int(quantile * 100)}-th percentile (MW)"
+    )
+    for i, zone in enumerate(zones):
+        # Monthly floor (light)
+        fig.add_trace(
+            go.Scatter(
+                x=monthly_floor.index,
+                y=monthly_floor[zone],
+                mode="lines",
+                showlegend=(i == 0),
+                legendgroup="monthly",
+                name="Monthly floor",
+                line=dict(color=LINE_COLOR, width=1),
+                opacity=0.5,
+                hovertemplate=f"{zone} %{{x|%b %Y}}: %{{y:,.0f}} MW<extra>monthly</extra>"
+            ), **_cell(i, n_cols)
+        )
+        # 12-month rolling mean (bold)
+        fig.add_trace(
+            go.Scatter(
+                x=smooth.index,
+                y=smooth[zone],
+                mode="lines",
+                showlegend=(i == 0),
+                name="12-months rolling average",
+                legendgroup="12-months rolling average",
+                line=dict(color=LINE_COLOR, width=2),
+                hovertemplate=f"{zone} %{{x|%b %Y}}: %{{y:,.0f}} MW<extra>12-months rolling average</extra>"
+            ), **_cell(i, n_cols)
+        )
+        fig.update_layout(
+            title=f"Monthly load floor ({int(quantile * 100)}-th percentile of hourly load)",
+            legend=dict(orientation="h", yanchor="bottom", y=1.03, xanchor="right", x=1),
+        )
+
+    return fig
+
+def plot_hourly_profile(
+    df: pd.DataFrame, 
+    zone_selections: list[str] | None = None,
+    n_cols: int = 4,
+) -> go.Figure:
+    """
+    Plotting average load by (local) hour of day
+    """
+    # Computing zones profile
+    zones = _select_zones(df, zone_selections)
+    profile = df[df["zone"].isin(zones)].groupby(["zone", "year", "hour"])["mw"]  \
+                            .mean()
+    years_range = sorted(df["year"].unique())
+
+    # Plotting
+    colors = dict(zip(years_range, n_sequential_colors(len(years_range))))
+    fig = _grid(zones, n_cols, shared_yaxes=False,
+                x_title="Hour of the day",
+                y_title="Average load (MW)")
+    for i, zone in enumerate(zones):
+        for year in years_range:
+            y = profile.loc[(zone, year)]
+            fig.add_trace(
+                go.Scatter(
+                    x=y.index, 
+                    y=y.values, 
+                    mode="lines", 
+                    name=str(year),
+                    legendgroup=str(year), 
+                    showlegend=(i == 0),
+                    line=dict(color=colors[year], width=1.5),
+                    hovertemplate=f"{zone} {year}, %{{x}}:00 — %{{y:,.0f}} MW<extra></extra>"
+                ), **_cell(i, n_cols)
+            )
+    fig.update_xaxes(dtick=6, range=[0, 23])
+    fig.update_layout(
+        title="Average load by hour of day (Eastern)",
+    )
+    return fig

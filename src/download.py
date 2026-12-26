@@ -5,7 +5,7 @@ EIA data source: https://www.eia.gov/electricity/gridmonitor/dashboard/electric_
     These files are updated every 6 months
 
 Usage: python -m src.download 
-    Uhhh, since the paths are kinda coupled to the src/data.py file
+    Uhhh, since stuff are kinda coupled to the src/data.py file
 """
 
 from pathlib import Path
@@ -19,8 +19,7 @@ from . import data
 BASE_URL = "https://www.eia.gov/electricity/gridmonitor/sixMonthFiles"
 FILE_TEMPLATE = "EIA930_SUBREGION_{year}_{half}.csv"
 HALVES = ("Jan_Jun", "Jul_Dec")
-STARTING_POINT = (2019, HALVES[0])
-CURRENT_YEAR = 2026
+STARTING_POINT = (data.STARTING_YEAR, HALVES[0])
 EXPECTED_HEADER = b'"Balancing Authority"'
 
 
@@ -94,5 +93,5 @@ def download_data(
             download_year_data(year, half, out_dir, overwrite=refresh)
 
 if __name__ == "__main__":
-    year_range = range(STARTING_POINT[0], CURRENT_YEAR+1)
+    year_range = range(STARTING_POINT[0], data.CURRENT_YEAR+1)
     download_data(year_range, overwrite=True)
