@@ -2,6 +2,10 @@ import pandas as pd
 
 from pathlib import Path
 
+# ----------------------------------------
+# EIA-930 data
+# ----------------------------------------
+
 # Data range
 STARTING_YEAR = 2019
 CURRENT_YEAR = 2026
@@ -159,4 +163,31 @@ def write_processed_data_to_parquet(df: pd.DataFrame, name: str, out_dir: Path=C
     df.to_parquet(path, index=False)
     if verbose:
         print(f"Wrote {len(df)} rows to {path}")
+
+
+# ----------------------------------------
+# Census''s counties data
+# ----------------------------------------
+CENPOP_DATA_URL = "https://www2.census.gov/geo/docs/reference/cenpop2020/county/CenPop2020_Mean_CO.txt"
+
+def get_census_counties_data_parquet(out_path: Path=RAW_DIR/"census_counties_data.parquet", verbose: bool=False):
+    # Download counties census data into a dataframe
+    df = pd.read_csv(CENPOP_DATA_URL, dtype={"STATEFP": str, "COUNTYFP": str}, encoding="utf-8-sig")
+
+    # Renaming the columns for usage
+    df["fips"] = df["STATEFP"] + df["COUNTYFP"]
+    df = df.rename(columns={
+            "COUNAME": "county", 
+            "STNAME": "state", 
+            "POPULATION": "population",
+            "LATITUDE": "lat", 
+            "LONGITUDE": "lon",
+        }
+    )
+
+    # Saving the dataframe
+    df.to_parquet(path=out_path)
+    if verbose:
+        print(f"Counties data saved to {out_path}")
+
 
