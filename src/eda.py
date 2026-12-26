@@ -22,8 +22,6 @@ LINE_COLOR = plotly.colors.sequential.Blues[6]
 
 SEQUENTIAL_COLOR="Blues"    # For colorings of order on a sequential scale
 
-# Zone color palletes
-ZONE_PALETTE = plotly.colors.qualitative.Safe   # Setting color palette for the zones
 
 def eda_template() -> go.layout.Template:
     """
@@ -186,8 +184,45 @@ def plot_daily_load_with_rolling_average(
     fig.update_layout(title=f"Daily average load on rolling {rolling_window}-days window")
     return fig
 
-def plot_load_floor():
+def plot_data_gaps(df: pd.DataFrame, zone_selections: list[str] | None=None) -> go.Figure:
+    """
+    Missing or spiked hours per zone and month
+    """
+    zones = _select_zones(df, zone_selections)
+    sub = df[df["zone"].isin(zones)].assign(bad=lambda d: d["mw"].isna())
+    grid = sub.pivot_table(index="zone", columns="month_start", values="bad", aggfunc="sum")
+    grid = grid.loc[sorted(grid.index, reverse=True)]
+
+    fig = go.Figure(
+            go.Heatmap(
+            z=grid.values, 
+            x=grid.columns, 
+            y=grid.index,
+            colorscale=SEQUENTIAL_COLOR, 
+            colorbar=dict(title="Hours", thickness=12, outlinewidth=0),
+            xgap=1, 
+            ygap=1,
+            hovertemplate="%{y} · %{x|%b %Y}<br>%{z} hours missing or spiked<extra></extra>",
+        )
+    )
+    fig.update_layout(
+        title="Missing or spiked hours by zone and month",
+        hovermode="closest", height=600, yaxis=dict(showgrid=False), xaxis=dict(showgrid=False),
+    )
+
+    return fig
+
+def plot_load_floor(
+    df: pd.DataFrame,
+    zones_selections: list[str]|None = None,
+    n_cols: int = 4,
+) -> go.Figure:
     """
     Plotting load floor
+    """
+    zones = _select_zones(df, zones_selections)
+
+def plot_hourly_profile():
+    """
     """
     pass

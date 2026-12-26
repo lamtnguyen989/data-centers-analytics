@@ -2,6 +2,10 @@ import pandas as pd
 
 from pathlib import Path
 
+# Data range
+STARTING_YEAR = 2019
+CURRENT_YEAR = 2026
+
 # Setting data directory layout 
 ROOT = Path(__file__).resolve().parents[1]
 RAW_DIR = ROOT/"data"/"raw"
